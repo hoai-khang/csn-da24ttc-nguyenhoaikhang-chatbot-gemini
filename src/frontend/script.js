@@ -31,8 +31,10 @@ const MODES = {
 
 const THREAD_PREFIX = "tvu-study-chat:v1:thread:";
 const ACTIVE_KEY = "tvu-study-chat:v1:active";
+const mobileLayout = window.matchMedia("(max-width: 700px), (max-height: 500px) and (pointer: coarse)");
 const getElement = (id) => document.getElementById(id);
 const elements = {
+  page: document.querySelector(".page-shell"),
   chat: getElement("chat"),
   log: getElement("log"),
   empty: getElement("empty"),
@@ -43,6 +45,13 @@ const elements = {
   historyEmpty: getElement("history-empty"),
   historyToggle: getElement("history-toggle"),
   historyBackdrop: getElement("history-backdrop"),
+  historyMenu: getElement("history-menu"),
+  historyRename: getElement("history-rename"),
+  historyRemove: getElement("history-remove"),
+  renameDialog: getElement("rename-dialog"),
+  renameForm: getElement("rename-form"),
+  renameInput: getElement("rename-input"),
+  renameCancel: getElement("rename-cancel"),
   newDesktop: getElement("new-chat-desktop"),
   newMobile: getElement("new-chat-mobile"),
   mode: getElement("mode-select"),
@@ -63,11 +72,17 @@ const elements = {
 
 const shortcuts = document.querySelectorAll("[data-mode]");
 const threads = new Map();
+const historyRows = new Map();
 const retryFiles = new Map();
 let activeId = null;
+let menuThreadId = null;
+let renameThreadId = null;
 let pendingFile = null;
 let activeRequest = null;
 let dragDepth = 0;
+let viewportFrame = null;
+let logHeight = elements.log.clientHeight;
+let keepLogAtBottom = true;
 
 function createElement(tag, className = "", text = "") {
   const element = document.createElement(tag);
@@ -130,7 +145,9 @@ function loadHistory() {
 
 function saveThread(thread) {
   try {
-    localStorage.setItem(THREAD_PREFIX + thread.id, JSON.stringify(thread));
+    const key = THREAD_PREFIX + thread.id;
+    adoptNewerTitle(thread, parseThread(localStorage.getItem(key), key));
+    localStorage.setItem(key, JSON.stringify(thread));
   } catch {
     storageWarning();
   }
@@ -146,25 +163,120 @@ function setActiveThread(id) {
   }
 }
 
+function adoptNewerTitle(current, stored) {
+  if (typeof stored?.titleChangedAt !== "number" || stored.titleChangedAt <= (current.titleChangedAt ?? 0)) return;
+  current.title = stored.title;
+  current.titleChangedAt = stored.titleChangedAt;
+  if (current.id === activeId) renderTitle(current);
+}
+
+function historyRow(id) {
+  if (historyRows.has(id)) return historyRows.get(id);
+  const entry = createElement("div", "history-entry");
+  const open = createButton("history-open", "", () => openThread(id));
+  const title = createElement("span");
+  open.append(title);
+  const actions = createButton("history-more", "⋯", () => toggleHistoryMenu(id));
+  actions.setAttribute("aria-controls", elements.historyMenu.id);
+  actions.setAttribute("aria-expanded", "false");
+  entry.append(open, actions);
+  const row = { entry, open, title, actions };
+  historyRows.set(id, row);
+  return row;
+}
+
 function renderHistory() {
-  elements.history.replaceChildren();
   const sorted = [...threads.values()].sort((first, second) => second.updatedAt - first.updatedAt);
   elements.historyEmpty.hidden = Boolean(sorted.length);
-  for (const thread of sorted) {
-    const entry = createElement("div", "history-entry");
-    const open = createButton("history-open", "", () => openThread(thread.id));
-    open.title = thread.title;
-    open.setAttribute("aria-current", thread.id === activeId ? "true" : "false");
-    open.append(createElement("span", "", thread.title));
-    const remove = createButton("history-delete", "×", () => deleteThread(thread.id));
-    remove.title = "Xóa cuộc trò chuyện";
-    remove.setAttribute("aria-label", `Xóa cuộc trò chuyện: ${thread.title}`);
-    entry.append(open, remove);
-    elements.history.append(entry);
+  for (const [id, row] of historyRows) {
+    if (threads.has(id)) continue;
+    if (id === menuThreadId) closeHistoryMenu();
+    row.entry.remove();
+    historyRows.delete(id);
   }
+  const focusedRowControl = elements.history.contains(document.activeElement) ? document.activeElement : null;
+  sorted.forEach((thread, index) => {
+    const row = historyRow(thread.id);
+    row.open.title = thread.title;
+    row.title.textContent = thread.title;
+    row.open.setAttribute("aria-current", String(thread.id === activeId));
+    row.actions.setAttribute("aria-label", `Tùy chọn đoạn chat: ${thread.title}`);
+    const current = elements.history.children[index];
+    if (row.entry !== current) elements.history.insertBefore(row.entry, current ?? null);
+  });
+  if (focusedRowControl?.isConnected && focusedRowControl !== document.activeElement) {
+    focusedRowControl.focus({ preventScroll: true });
+  }
+  positionHistoryMenu();
+}
+
+function closeHistoryMenu(restoreFocus = false) {
+  if (menuThreadId === null) return;
+  const trigger = historyRows.get(menuThreadId)?.actions;
+  menuThreadId = null;
+  elements.historyMenu.hidden = true;
+  trigger?.setAttribute("aria-expanded", "false");
+  if (restoreFocus) trigger?.focus();
+}
+
+function positionHistoryMenu() {
+  if (menuThreadId === null) return;
+  const trigger = historyRows.get(menuThreadId).actions.getBoundingClientRect();
+  const list = elements.history.getBoundingClientRect();
+  if (!trigger.width || trigger.bottom <= list.top || trigger.top >= list.bottom) {
+    closeHistoryMenu();
+    return;
+  }
+  const menu = elements.historyMenu.getBoundingClientRect();
+  const top = trigger.bottom + 4 + menu.height <= window.innerHeight - 8 ?
+    trigger.bottom + 4 : Math.max(8, trigger.top - menu.height - 4);
+  elements.historyMenu.style.left = `${Math.max(8, Math.min(trigger.right - menu.width, window.innerWidth - menu.width - 8))}px`;
+  elements.historyMenu.style.top = `${top}px`;
+}
+
+function toggleHistoryMenu(id) {
+  const wasOpen = menuThreadId === id;
+  closeHistoryMenu(wasOpen);
+  if (wasOpen) return;
+  menuThreadId = id;
+  historyRows.get(id).actions.setAttribute("aria-expanded", "true");
+  elements.historyMenu.hidden = false;
+  positionHistoryMenu();
+  if (menuThreadId === id) elements.historyRename.focus({ preventScroll: true });
+}
+
+function showRenameDialog() {
+  const thread = threads.get(menuThreadId);
+  closeHistoryMenu(true);
+  if (!thread) return;
+  renameThreadId = thread.id;
+  elements.renameInput.setCustomValidity("");
+  elements.renameInput.value = thread.title;
+  elements.renameDialog.showModal();
+  elements.renameInput.select();
+}
+
+function renameThread(event) {
+  event.preventDefault();
+  const title = elements.renameInput.value.trim();
+  if (!title) {
+    elements.renameInput.setCustomValidity("Nhập tên cho đoạn chat.");
+    elements.renameInput.reportValidity();
+    return;
+  }
+  const thread = threads.get(renameThreadId);
+  if (thread && thread.title !== title) {
+    thread.title = title;
+    thread.titleChangedAt = Math.max(Date.now(), (thread.titleChangedAt ?? 0) + 1);
+    saveThread(thread);
+    if (activeId === thread.id) renderTitle(thread);
+    renderHistory();
+  }
+  elements.renameDialog.close();
 }
 
 function toggleHistory(open, restoreFocus = false) {
+  if (!open) closeHistoryMenu();
   document.body.classList.toggle("history-visible", open);
   elements.historyBackdrop.hidden = !open;
   elements.historyToggle.setAttribute("aria-expanded", String(open));
@@ -186,7 +298,7 @@ function openThread(id, focusInput = false) {
 
 function deleteThread(id) {
   const thread = threads.get(id);
-  if (!thread || !window.confirm(`Xóa cuộc trò chuyện “${thread.title}” khỏi lịch sử trên trình duyệt này?`)) return;
+  if (!thread || !window.confirm(`Xóa đoạn chat “${thread.title}” khỏi lịch sử trên trình duyệt này?`)) return false;
   if (id === activeId) stopReply();
   for (const turn of thread.turns) retryFiles.delete(turn.id);
   threads.delete(id);
@@ -200,6 +312,7 @@ function deleteThread(id) {
   }
   if (id === activeId) openThread(null);
   else renderHistory();
+  return true;
 }
 
 function applyMode(task, persist = true) {
@@ -217,17 +330,35 @@ function applyMode(task, persist = true) {
 
 function scrollToBottom() {
   elements.log.scrollTop = elements.log.scrollHeight;
+  keepLogAtBottom = true;
 }
 
-function nearBottom() {
-  return elements.log.scrollHeight - elements.log.scrollTop - elements.log.clientHeight < 90;
+function nearBottom(distance = 90) {
+  return elements.log.scrollHeight - elements.log.scrollTop - elements.log.clientHeight < distance;
+}
+
+function trackLogPosition() {
+  keepLogAtBottom = nearBottom(2);
+}
+
+function handleLogResize() {
+  const height = elements.log.clientHeight;
+  if (height === logHeight) return;
+  logHeight = height;
+  if (mobileLayout.matches && normalViewportScale() && keepLogAtBottom) scrollToBottom();
+  trackLogPosition();
+}
+
+function renderTitle(thread) {
+  elements.desktopTitle.textContent = thread?.title ?? "Đoạn chat mới";
+  elements.desktopTitle.title = elements.desktopTitle.textContent;
+  elements.mobileTitle.textContent = thread?.title ?? "Trợ lý học tập";
+  elements.mobileTitle.title = elements.mobileTitle.textContent;
 }
 
 function renderThread() {
   const thread = threads.get(activeId);
-  elements.desktopTitle.textContent = thread?.title ?? "Cuộc trò chuyện mới";
-  elements.mobileTitle.textContent = thread?.title ?? "Trợ lý học tập";
-  elements.mobileTitle.title = elements.mobileTitle.textContent;
+  renderTitle(thread);
   applyMode(thread?.mode ?? "chat", false);
   elements.messages.replaceChildren();
   for (const turn of thread?.turns ?? []) elements.messages.append(renderTurn(thread, turn));
@@ -546,8 +677,7 @@ function submitMessage() {
   elements.input.value = "";
   clearAttachment();
   resizeInput();
-  elements.desktopTitle.textContent = elements.mobileTitle.textContent = thread.title;
-  elements.mobileTitle.title = thread.title;
+  renderTitle(thread);
   elements.empty.hidden = true;
   const group = renderTurn(thread, turn);
   elements.messages.append(group);
@@ -561,14 +691,43 @@ function resizeInput() {
   elements.input.style.height = `${Math.min(elements.input.scrollHeight, 150)}px`;
 }
 
+function normalViewportScale() {
+  return Math.abs((window.visualViewport?.scale ?? 1) - 1) < 0.01;
+}
+
 function resizeForKeyboard() {
   const viewport = window.visualViewport;
-  const root = document.documentElement;
-  if (viewport.scale === 1 && window.innerHeight - viewport.height > 45) {
-    root.style.setProperty("--visible-page-height", `${Math.floor(viewport.height)}px`);
+  const page = elements.page;
+  const mobileViewport = mobileLayout.matches && normalViewportScale();
+  const shouldFit = mobileViewport &&
+    (window.innerHeight - viewport.height > 45 || viewport.offsetTop > 1 || viewport.offsetLeft > 1);
+  if (mobileViewport && viewport.height < 195) {
+    page.dataset.viewportSize = "tiny";
+  } else if (mobileViewport && viewport.height <= 250) {
+    page.dataset.viewportSize = "short";
   } else {
-    root.style.removeProperty("--visible-page-height");
+    delete page.dataset.viewportSize;
   }
+  if (shouldFit) {
+    page.style.setProperty("--visible-page-top", `${Math.max(0, viewport.offsetTop)}px`);
+    page.style.setProperty("--visible-page-left", `${Math.max(0, viewport.offsetLeft)}px`);
+    page.style.setProperty("--visible-page-width", `${viewport.width}px`);
+    page.style.setProperty("--visible-page-height", `${viewport.height}px`);
+  } else if (page.hasAttribute("data-fit-viewport")) {
+    page.style.removeProperty("--visible-page-top");
+    page.style.removeProperty("--visible-page-left");
+    page.style.removeProperty("--visible-page-width");
+    page.style.removeProperty("--visible-page-height");
+  }
+  page.toggleAttribute("data-fit-viewport", shouldFit);
+}
+
+function scheduleViewportUpdate() {
+  if (viewportFrame !== null) return;
+  viewportFrame = requestAnimationFrame(() => {
+    viewportFrame = null;
+    resizeForKeyboard();
+  });
 }
 
 function clearAttachment() {
@@ -628,8 +787,41 @@ elements.historyToggle.addEventListener("click", () => {
   toggleHistory(open, !open);
 });
 elements.historyBackdrop.addEventListener("click", () => toggleHistory(false, true));
+elements.historyRename.addEventListener("click", showRenameDialog);
+elements.historyRemove.addEventListener("click", () => {
+  const id = menuThreadId;
+  closeHistoryMenu(true);
+  if (!deleteThread(id)) return;
+  const mobile = elements.newMobile.getClientRects().length > 0;
+  if (mobile && !document.body.classList.contains("history-visible")) return;
+  const next = elements.history.querySelector(".history-open") ?? (mobile ? elements.historyToggle : elements.newDesktop);
+  next.focus();
+});
+elements.renameForm.addEventListener("submit", renameThread);
+elements.renameInput.addEventListener("input", () => elements.renameInput.setCustomValidity(""));
+elements.renameCancel.addEventListener("click", () => elements.renameDialog.close());
+elements.renameDialog.addEventListener("close", () => { renameThreadId = null; });
+elements.history.addEventListener("scroll", positionHistoryMenu);
+window.addEventListener("resize", positionHistoryMenu);
+function dismissHistoryMenuOutside(event) {
+  if (menuThreadId === null || elements.historyMenu.contains(event.target) ||
+      historyRows.get(menuThreadId).actions.contains(event.target)) return;
+  closeHistoryMenu();
+}
+document.addEventListener("pointerdown", dismissHistoryMenuOutside);
+document.addEventListener("focusin", dismissHistoryMenuOutside);
+elements.historyMenu.addEventListener("keydown", (event) => {
+  if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+  event.preventDefault();
+  const first = event.key === "Home" || (event.key !== "End" && document.activeElement === elements.historyRemove);
+  (first ? elements.historyRename : elements.historyRemove).focus();
+});
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && document.body.classList.contains("history-visible")) {
+  if (event.key !== "Escape" || elements.renameDialog.open) return;
+  if (menuThreadId !== null) {
+    event.preventDefault();
+    closeHistoryMenu(true);
+  } else if (document.body.classList.contains("history-visible")) {
     toggleHistory(false, true);
   }
 });
@@ -658,14 +850,37 @@ elements.chat.addEventListener("drop", (event) => {
 window.addEventListener("pagehide", () => {
   if (activeRequest) stopReply();
 });
-window.visualViewport?.addEventListener("resize", resizeForKeyboard);
+elements.log.addEventListener("scroll", trackLogPosition, { passive: true });
+if (window.ResizeObserver) new ResizeObserver(handleLogResize).observe(elements.log);
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", scheduleViewportUpdate, { passive: true });
+  window.visualViewport.addEventListener("scroll", scheduleViewportUpdate, { passive: true });
+  window.addEventListener("resize", scheduleViewportUpdate, { passive: true });
+  window.addEventListener("pageshow", scheduleViewportUpdate);
+  resizeForKeyboard();
+}
 window.addEventListener("storage", (event) => {
   if (!event.key?.startsWith(THREAD_PREFIX)) return;
   const id = event.key.slice(THREAD_PREFIX.length);
-  if (activeRequest?.thread.id === id) return;
   const thread = parseThread(event.newValue, event.key);
+  if (activeRequest?.thread.id === id) {
+    if (thread) {
+      adoptNewerTitle(activeRequest.thread, thread);
+      renderHistory();
+      return;
+    }
+    const request = activeRequest;
+    activeRequest = null;
+    request.controller.abort();
+    cancelAnimationFrame(request.frame);
+    updateBusy(false);
+  }
   if (thread) threads.set(id, thread);
-  else threads.delete(id);
+  else {
+    for (const turn of threads.get(id)?.turns ?? []) retryFiles.delete(turn.id);
+    threads.delete(id);
+    if (renameThreadId === id) elements.renameDialog.close();
+  }
   if (id === activeId) {
     if (!thread) setActiveThread(null);
     renderThread();
