@@ -65,7 +65,7 @@
       <a class="mobile-brand" href="gioithieu.html" title="Giới thiệu"><span id="mobile-title">Trợ lý học tập</span></a>
       <button class="mobile-action mobile-new" type="button" id="new-chat-mobile">
         <svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg>
-        Chat mới
+        Đoạn chat mới
       </button>
     </header>
 
@@ -74,15 +74,19 @@
       <aside id="history-panel" class="history-panel" aria-label="Lịch sử trò chuyện">
         <button class="new-chat" type="button" id="new-chat-desktop">
           <svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg>
-          Chat mới
+          Đoạn chat mới
         </button>
         <h2 class="history-heading">Gần đây</h2>
         <div id="history-list" class="history-list"></div>
         <p id="history-empty" class="history-empty">Chưa có cuộc trò chuyện.</p>
+        <div class="history-menu" id="history-menu" role="group" aria-label="Tùy chọn đoạn chat" hidden>
+          <button type="button" id="history-rename">Đổi tên</button>
+          <button type="button" id="history-remove">Xóa</button>
+        </div>
       </aside>
 
       <main class="chat" id="chat" aria-label="Cuộc trò chuyện">
-        <header class="chat-header"><h2 id="chat-title">Cuộc trò chuyện mới</h2></header>
+        <header class="chat-header"><h2 id="chat-title">Đoạn chat mới</h2></header>
 
         <div class="chat-log" id="log">
           <div class="welcome" id="empty">
@@ -149,6 +153,17 @@
         </form>
       </main>
     </div>
+    <dialog class="rename-dialog" id="rename-dialog" aria-labelledby="rename-heading">
+      <form id="rename-form">
+        <h2 id="rename-heading">Đổi tên đoạn chat</h2>
+        <label for="rename-input">Tên mới</label>
+        <input id="rename-input" type="text" maxlength="90" required autofocus>
+        <div class="rename-actions">
+          <button type="button" id="rename-cancel">Hủy</button>
+          <button type="submit">Lưu</button>
+        </div>
+      </form>
+    </dialog>
   </div>
   <noscript>Vui lòng bật JavaScript để sử dụng trợ lý học tập.</noscript>
 </body>
