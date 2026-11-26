@@ -9,6 +9,9 @@ const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const FILE_TYPES = {
   txt: "text/plain",
   pdf: "application/pdf",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
   png: "image/png",
   jpg: "image/jpeg",
   jpeg: "image/jpeg",
@@ -742,15 +745,15 @@ function attachFile(file) {
   if (!file || activeRequest) return;
   const ext = /\.([^.]+)$/.exec(file.name)?.[1].toLowerCase();
   if (!Object.hasOwn(FILE_TYPES, ext)) {
-    elements.fileStatus.textContent = "Chỉ hỗ trợ tệp TXT, PDF hoặc ảnh (PNG, JPG, WEBP).";
+    elements.fileStatus.textContent = "Chỉ hỗ trợ tệp TXT, PDF, DOCX, XLSX, PPTX hoặc ảnh (PNG, JPG, WEBP).";
     return;
   }
   if (!file.size || file.size > MAX_FILE_BYTES) {
     elements.fileStatus.textContent = file.size ? "Tệp lớn hơn 10 MB." : "Tệp trống.";
     return;
   }
-  pendingFile = file.type && file.type !== "application/octet-stream" ? file :
-    new File([file], file.name, { type: FILE_TYPES[ext] });
+  pendingFile = file.type === FILE_TYPES[ext] ? file :
+    new File([file], file.name, { type: FILE_TYPES[ext], lastModified: file.lastModified });
   elements.fileExt.textContent = ext.toUpperCase();
   elements.fileName.textContent = file.name;
   elements.fileSize.textContent = file.size < 1024 * 1024 ?
