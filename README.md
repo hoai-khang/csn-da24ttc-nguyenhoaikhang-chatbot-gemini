@@ -1,4 +1,5 @@
-# Chatbot hỗ trợ học tập sử dụng Google Gemini API
+# TÌM HIỂU GOOGLE GEMINI API VÀ XÂY DỰNG ỨNG DỤNG CHATBOT HỖ TRỢ HỌC TẬP
+
 
 **[Mở bản demo](https://csn-da24ttc-nguyenhoaikhang-chatbot.vercel.app/)**
 
