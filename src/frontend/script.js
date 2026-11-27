@@ -311,7 +311,14 @@ function deleteThread(id) {
     storageWarning();
   }
   if (thread.sessionId) {
-    fetch(`${API_BASE}/chat/${encodeURIComponent(thread.sessionId)}`, { method: "DELETE" }).catch(() => {});
+    fetch(`${API_BASE}/chat/${encodeURIComponent(thread.sessionId)}`, { method: "DELETE" })
+      .then(response => {
+        if (!response.ok && response.status !== 404) throw new Error();
+      })
+      .catch(() => {
+        elements.storageStatus.textContent = "Chưa xác nhận được việc xóa phiên trên máy chủ.";
+        elements.storageStatus.hidden = false;
+      });
   }
   if (id === activeId) openThread(null);
   else renderHistory();
@@ -606,7 +613,12 @@ async function readReply(request, file) {
     }
     if (activeRequest !== request) return;
     if (!response.ok) throw new Error(await responseError(response));
-    thread.sessionId = response.headers.get("X-Session-Id") || thread.sessionId;
+    const returnedSession = response.headers.get("X-Session-Id");
+    if (thread.sessionId && returnedSession && returnedSession !== thread.sessionId) {
+      elements.storageStatus.textContent = "Phiên máy chủ đã hết hạn. Câu trả lời này bắt đầu một ngữ cảnh mới.";
+      elements.storageStatus.hidden = false;
+    }
+    thread.sessionId = returnedSession || thread.sessionId;
     try {
       if (response.body?.getReader) {
         const reader = response.body.getReader();

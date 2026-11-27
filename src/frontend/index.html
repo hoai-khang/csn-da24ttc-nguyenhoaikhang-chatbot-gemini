@@ -311,9 +311,10 @@
     return div;
   }
 
-  async function streamChat(message, botElement) {
+  async function streamChat(message, botElement, signal, resetIdleTimer) {
     const response = await fetch(`${API_URL}/chat/stream`, {
       method: "POST",
+      signal,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ message: message, task: "chat", session_id: sessionId }),
     });
@@ -330,6 +331,7 @@
     const reader = response.body.getReader();
     const decoder = new TextDecoder("utf-8");
     while (true) {
+      resetIdleTimer();
       const { done, value } = await reader.read();
       if (done) break;
       botElement.textContent += decoder.decode(value, { stream: true });
@@ -356,12 +358,18 @@
 
     isSending = true;
     sendBtn.disabled = true;
+    const controller = new AbortController();
+    let timer = setTimeout(() => controller.abort(), 90000);
     try {
-      await streamChat(message, botElement);
+      await streamChat(message, botElement, controller.signal, () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => controller.abort(), 60000);
+      });
     } catch (err) {
-      botElement.textContent = "Không kết nối được tới máy chủ. Hãy kiểm tra backend đang chạy tại " + API_URL;
+      botElement.textContent += controller.signal.aborted ? " [Quá thời gian chờ phản hồi.]" : " [Kết nối bị gián đoạn.]";
       botElement.classList.add("error");
     } finally {
+      clearTimeout(timer);
       isSending = false;
       sendBtn.disabled = false;
       input.focus();

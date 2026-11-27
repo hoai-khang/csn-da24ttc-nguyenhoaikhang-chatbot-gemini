@@ -26,7 +26,7 @@ Mở bản demo để vào trang giới thiệu. Bạn có thể hỏi ngay tạ
 | Giải thích | Nhập một khái niệm như “đệ quy” để nhận định nghĩa và ví dụ minh họa. |
 | Trắc nghiệm | Nhập một chủ đề như “lệnh Linux cơ bản”. Câu hỏi, các phương án A–D, đáp án và lời giải hiển thị dưới dạng văn bản để người học tự đối chiếu. |
 
-Trong giao diện trò chuyện, dùng **kẹp giấy** để gửi một tệp TXT, PDF, PNG, JPG/JPEG hoặc WEBP, tối đa 10 MB. Câu trả lời hiển thị dần khi Gemini phản hồi. Nếu gọi trực tiếp API tải tệp, backend còn hỗ trợ trích xuất văn bản từ DOCX, XLSX và PPTX.
+Trong giao diện trò chuyện, dùng **kẹp giấy** để gửi một tệp TXT, DOCX, XLSX, PPTX, PDF, PNG, JPG/JPEG hoặc WEBP, tối đa 10 MB. Câu trả lời hiển thị dần khi Gemini phản hồi.
 
 Chọn **Đoạn chat mới** để chuyển chủ đề. Trong mục **Gần đây**, mở nút **⋯** cạnh tên đoạn chat để đổi tên hoặc xóa. Trên điện thoại, chọn **Lịch sử** để mở danh sách này. Trình duyệt lưu nội dung đã hiển thị bằng `localStorage`. Backend giữ ngữ cảnh hội thoại trong bộ nhớ, nên sau khi máy chủ khởi động lại, lịch sử vẫn có thể đọc trên trình duyệt nhưng Gemini có thể mất ngữ cảnh của các lượt trước.
 
