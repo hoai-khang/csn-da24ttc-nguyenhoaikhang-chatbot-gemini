@@ -1,3 +1,6 @@
+from zipfile import BadZipFile, ZipFile
+from io import BytesIO
+from services.file_extractor import EXTRACTORS
 from fastapi import APIRouter, Form, UploadFile, File, HTTPException
 from fastapi.responses import StreamingResponse
 from google.genai import errors
@@ -6,7 +9,7 @@ from schemas.chat import ChatRequest, TaskType
 from services.gemini_service import (
     ask_gemini_stream,
     ask_gemini_with_file_stream,
-    chat_sessions,
+    remove_session,
 )
 
 router = APIRouter()
@@ -54,12 +57,26 @@ def chat_stream(request: ChatRequest):
 
 @router.post("/chat-with-file/stream")
 def chat_with_file_stream(
-    message: str = Form(...),                 # Form: dữ liệu gửi từ form (multipart)
+    message: str = Form(..., min_length=1, max_length=32000),                 # Form: dữ liệu gửi từ form (multipart)
     task: TaskType = Form("chat"),
     session_id: str | None = Form(None),
     file: UploadFile = File(...),             # file người dùng tải lên
 ):
-    file_bytes = file.file.read()
+    limit = 10 * 1024 * 1024
+    if file.content_type not in {*EXTRACTORS, "application/pdf", "image/png", "image/jpeg", "image/webp"}:
+        raise HTTPException(415, "Định dạng tệp chưa được hỗ trợ.")
+    file_bytes = file.file.read(limit + 1)
+    if len(file_bytes) > limit:
+        raise HTTPException(413, "Tệp vượt quá 10 MB.")
+    if not file_bytes:
+        raise HTTPException(422, "Tệp trống.")
+    if file.content_type in EXTRACTORS and file.content_type != "text/plain":
+        try:
+            with ZipFile(BytesIO(file_bytes)) as archive:
+                if sum(entry.file_size for entry in archive.infolist()) > 50 * 1024 * 1024:
+                    raise HTTPException(413, "Tài liệu sau giải nén quá lớn.")
+        except BadZipFile:
+            raise HTTPException(422, "Tài liệu Office bị hỏng.")
     try:
         session_id, stream = ask_gemini_with_file_stream(
             message, file_bytes, file.content_type, task, session_id
@@ -72,6 +89,6 @@ def chat_with_file_stream(
 @router.delete("/chat/{session_id}")
 def reset_session(session_id: str):
     # dict.pop(key, None): xóa key và trả về giá trị, không có key thì trả None (không lỗi)
-    if chat_sessions.pop(session_id, None) is None:
+    if remove_session(session_id) is None:
         raise HTTPException(status_code=404, detail="Không tìm thấy phiên chat.")
     return {"message": "Đã xóa phiên chat."}

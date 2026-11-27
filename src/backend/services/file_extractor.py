@@ -1,5 +1,6 @@
 # services/file_extractor.py
 import io
+from docx.text.paragraph import Paragraph
 from docx import Document
 from openpyxl import load_workbook
 from pptx import Presentation
@@ -41,13 +42,11 @@ def extract_text_from_docx(file_bytes: bytes) -> str:
     document = Document(io.BytesIO(file_bytes))
     lines = []
 
-    # 1. Các đoạn văn nằm ngoài bảng
-    for paragraph in document.paragraphs:
-        lines.append(paragraph.text)
-
-    # 2. Các bảng (nội dung chính của file này nằm ở đây)
-    for table in document.tables:
-        lines.extend(extract_text_from_table(table)) #extend: thêm các phần tử của iterable vào danh sách, khác với append là thêm cả iterable như một phần tử duy nhất
+    for block in document.iter_inner_content():
+        if isinstance(block, Paragraph):
+            lines.append(block.text)
+        else:
+            lines.extend(extract_text_from_table(block))
 
     return "\n".join(lines)
     
@@ -98,7 +97,10 @@ def extract_text_from_pptx(file_bytes: bytes) -> str:
     for slide_number, slide in enumerate(prs.slides, start=1):
         extracted_text.append(f"Slide {slide_number}:")
         for shape in slide.shapes:
-            if shape.has_text_frame:
+            if shape.has_table:
+                for row in shape.table.rows:
+                    extracted_text.append(" | ".join(cell.text for cell in row.cells))
+            elif shape.has_text_frame:
                 extracted_text.append(shape.text_frame.text)
 
     return "\n".join(extracted_text)
