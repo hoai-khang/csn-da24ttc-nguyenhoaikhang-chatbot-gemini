@@ -103,7 +103,7 @@
   .demo-body { padding: 20px 18px 24px; height: 340px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
   .msg { padding: 10px 14px; border-radius: 14px; max-width: 92%; font-size: .96rem; }
   .msg.user { align-self: flex-end; background: var(--ink); color: var(--white); border-bottom-right-radius: 4px; }
-  .msg { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .msg { flex: none; white-space: pre-wrap; overflow-wrap: anywhere; }
   .msg.error { background: #FFF1F0; border-color: #E5484D; color: #8A1C1F; }
   .msg.bot { align-self: flex-start; background: var(--paper); border: 1px solid var(--line); border-bottom-left-radius: 4px; min-height: 5.2em; }
   .demo-form { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); background: var(--paper); }
@@ -263,6 +263,21 @@
   const input     = document.getElementById("demo-input");
   const sendBtn   = document.getElementById("demo-send");
 
+  // The iOS keyboard reduces the visible viewport without resizing the page.
+  function fitDemoToKeyboard() {
+    if (!window.visualViewport || document.activeElement !== input ||
+        !window.matchMedia("(pointer: coarse)").matches) return;
+    const viewport = window.visualViewport;
+    const available = viewport.height - form.offsetHeight -
+      document.getElementById("demo-label").parentElement.offsetHeight - 16;
+    demoBody.style.maxHeight = Math.max(0, available) + "px";
+    const overflow = form.getBoundingClientRect().bottom - viewport.offsetTop - viewport.height + 8;
+    if (overflow > 0) window.scrollBy(0, overflow);
+  }
+  input.addEventListener("focus", fitDemoToKeyboard);
+  input.addEventListener("blur", () => { demoBody.style.maxHeight = ""; });
+  window.visualViewport?.addEventListener("resize", fitDemoToKeyboard);
+
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   let sessionId = null;
@@ -372,7 +387,7 @@
       clearTimeout(timer);
       isSending = false;
       sendBtn.disabled = false;
-      input.focus();
+      if (!window.matchMedia("(pointer: coarse)").matches) input.focus();
     }
   });
 

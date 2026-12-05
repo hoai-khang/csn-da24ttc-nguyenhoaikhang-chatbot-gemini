@@ -1,11 +1,13 @@
 import io
 import uuid
+from types import SimpleNamespace
 from threading import Lock
 from time import monotonic
 
 from google import genai
 from google.genai import types
 from google.genai.chats import Chat
+from pydantic import BaseModel, ValidationError
 
 from core.config import GOOGLE_API_KEY, GEMINI_MODEL, SYSTEM_PROMPT
 from services.file_extractor import needs_text_extraction, extract_text
@@ -62,6 +64,60 @@ def ask_gemini_stream(message: str, task: str = "chat", session_id: str | None =
     return session_id, stream
 
 
+
+class DiagramArrow(BaseModel):
+    source: str
+    target: str
+    label: str | None
+
+
+class ImageExplanation(BaseModel):
+    is_diagram: bool
+    arrows: list[DiagramArrow]
+    observations: list[str]
+
+
+def explain_image(chat, uploaded_file, message):
+    instruction = (
+        "Trả lời câu hỏi bằng dữ liệu nhìn thấy trong ảnh. Với sơ đồ, trích các "
+        "mũi tên liên quan: source và target là nhãn tại hai đầu, label là chữ "
+        "trên mũi tên hoặc null. Bỏ mũi tên nếu chưa xác định được đầu đi hoặc "
+        "đầu đến. Đặt is_diagram=true và để observations rỗng. "
+        "Với ảnh khác, đặt is_diagram=false, để arrows rỗng và ghi các nhận xét "
+        "ngắn bằng tiếng Việt, bám sát ảnh và câu hỏi. "
+        f"\nCâu hỏi: {message}"
+    )
+    response = chat.send_message(
+        [uploaded_file, instruction],
+        config=types.GenerateContentConfig(
+            system_instruction=SYSTEM_PROMPT,
+            response_mime_type="application/json",
+            response_schema=ImageExplanation,
+            automatic_continuation=False,
+        ),
+    )
+    try:
+        explanation = ImageExplanation.model_validate_json(response.text or "")
+    except ValidationError:
+        return "Mình chưa đọc được các chi tiết trong ảnh. Bạn có thể gửi ảnh rõ hơn."
+
+    if explanation.is_diagram:
+        lines = []
+        for arrow in explanation.arrows:
+            source = arrow.source.strip()
+            target = arrow.target.strip()
+            label = (arrow.label or "").strip()
+            if source and target:
+                name = f" “{label}”" if label else ""
+                lines.append(f"- Mũi tên{name} đi từ “{source}” đến “{target}”.")
+        if lines:
+            return "Sơ đồ thể hiện các mối liên hệ sau:\n\n" + "\n".join(lines)
+        return "Mình chưa xác định được chiều hoặc nhãn ở hai đầu mũi tên trong sơ đồ."
+
+    observations = [text.strip() for text in explanation.observations if text.strip()]
+    return "\n\n".join(observations) or "Mình chưa đọc rõ chi tiết cần giải thích trong ảnh."
+
+
 def ask_gemini_with_file_stream(
     message: str,
     file_bytes: bytes,
@@ -71,7 +127,7 @@ def ask_gemini_with_file_stream(
 ):
     """Chat kèm file, trả về (session_id, stream)."""
     session_id, chat = get_or_create_chat(session_id)
-    prompt = build_prompt(task, message)
+    prompt = build_prompt(task, message, has_attachment=True)
 
     if needs_text_extraction(mime_type):
         # txt, docx, xlsx, pptx: tự trích text rồi nối vào prompt
@@ -83,6 +139,9 @@ def ask_gemini_with_file_stream(
             file=io.BytesIO(file_bytes),
             config=types.UploadFileConfig(mime_type=mime_type),
         )
+        if task == "explain" and mime_type.startswith("image/"):
+            explanation = explain_image(chat, uploaded_file, message)
+            return session_id, iter((SimpleNamespace(text=explanation),))
         contents = [uploaded_file, prompt]
 
     stream = chat.send_message_stream(contents)
