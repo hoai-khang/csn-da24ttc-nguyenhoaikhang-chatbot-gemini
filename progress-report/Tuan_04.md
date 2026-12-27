@@ -16,7 +16,7 @@
 
 ## 2. Nội dung công việc
 
-- Trao đổi ngày 19/10 về nhiệm vụ thiết kế UI/UX chatbot và đặc tả UI–API.
+- Lên ý tưởng bố cục giao diện chatbot và luồng gọi API giữa frontend với backend.
 - Xác định các thành phần dự kiến: bốn chế độ học tập, vùng hội thoại, ô nhập nội dung và nút đính kèm tài liệu.
 - Xác định các API cần sử dụng cho gửi tin nhắn, gửi tệp và xóa phiên; lưu ý cách đọc streaming và session ID.
 
@@ -27,7 +27,7 @@
 
 ## 4. Khó khăn và hạn chế
 
-Bản wireframe và giao diện hoàn chỉnh chưa được xác nhận.
+Mới dừng ở bước phác thảo bố cục và danh sách chức năng, chưa bắt đầu viết mã giao diện.
 
 ## 5. Kế hoạch tiếp theo
 

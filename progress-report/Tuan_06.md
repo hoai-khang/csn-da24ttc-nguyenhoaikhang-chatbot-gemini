@@ -16,7 +16,7 @@
 
 ## 2. Nội dung công việc
 
-- Bắt đầu viết mã frontend (trao đổi ngày 04/11).
+- Bắt đầu xây dựng khung giao diện frontend cho trang giới thiệu và trang trò chuyện.
 - Bổ sung trang `gioithieu.html` và khởi tạo tệp JavaScript, CSS theo commit ngày 05/11.
 - Xác định yêu cầu trình bày bốn chức năng học tập, ô nhập nội dung và khu vực hội thoại.
 
@@ -27,7 +27,7 @@
 
 ## 4. Khó khăn và hạn chế
 
-Các tệp xử lý JS/CSS ở mốc commit này còn chưa hoàn thiện; chưa xác nhận API đã kết nối thành công.
+Phần CSS và JavaScript mới ở mức khởi tạo, chưa kết nối hoàn chỉnh với backend FastAPI.
 
 ## 5. Kế hoạch tiếp theo
 

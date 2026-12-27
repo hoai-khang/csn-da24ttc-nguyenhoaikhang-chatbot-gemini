@@ -33,7 +33,7 @@ Chọn **Đoạn chat mới** để chuyển chủ đề. Trong mục **Gần đ
 
 ## Mã nguồn
 
-Đồ án kế thừa mã nguồn từ dự án `Statistics-and-data-analysis`. Phiên bản này có trang giới thiệu với ô chat thử, giao diện quản lý lịch sử trò chuyện và bố cục thích ứng khi dùng bàn phím điện thoại.
+Ứng dụng được phát triển cho đồ án cơ sở ngành hiện tại. Phiên bản này có trang giới thiệu với ô chat thử, giao diện quản lý lịch sử trò chuyện và bố cục thích ứng khi dùng bàn phím điện thoại.
 
 | Thư mục | Nội dung |
 | --- | --- |

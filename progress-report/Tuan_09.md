@@ -1,36 +1,35 @@
 # BÁO CÁO TIẾN ĐỘ ĐỒ ÁN – TUẦN 09
 
-**Chủ đề:** Rà soát hệ thống, mở rộng định dạng tệp và chuẩn bị báo cáo  
-**Thời gian:** 23/11 – 29/11/2026 (tổng hợp đến 26/11)  
+**Chủ đề:** Mở rộng định dạng tệp, bổ sung kiểm thử và chạy thử đợt đầu  
+**Thời gian:** 23/11 – 29/11/2026  
 **Sinh viên:** Nguyễn Hoài Khang  
 **MSSV:** 110124088  
 **Lớp:** DA24TTC  
 **GVHD:** ThS. Nguyễn Khắc Quốc  
 **Đề tài:** Tìm hiểu Google Gemini API và xây dựng ứng dụng Chatbot hỗ trợ học tập  
-**Ngày tổng hợp:** 26/11/2026
+**Ngày tổng hợp:** 27/12/2026
 
 ## 1. Mục tiêu trong tuần
 
-- Rà soát chức năng và các giới hạn của phiên bản hiện tại.
-- Mở rộng định dạng tệp trên frontend và chuẩn bị báo cáo.
+- Mở rộng định dạng tệp Office trên frontend, siết kiểm tra tệp và phiên ở backend.
+- Chạy kiểm thử đợt đầu các chức năng học tập, giao diện và API.
 
 ## 2. Nội dung công việc
 
-- Ghi nhận cập nhật cấu hình system prompt ngày 23/11.
-- Đối chiếu mã nguồn, README và quy định trình bày của trường để chuẩn bị báo cáo.
-- Xác định sự khác biệt giữa định dạng tệp frontend cho phép và định dạng backend có thể xử lý.
-- Chuẩn bị bản chỉnh sửa frontend hỗ trợ DOCX, XLSX, PPTX; giữ nguyên giới hạn 10 MB và kiến trúc API.
+- Cập nhật system prompt, tắt mặc định `/test_genai` (23/11) và thêm hỗ trợ tải tệp DOCX, XLSX, PPTX trên frontend (26/11).
+- Bổ sung kiểm tra cấu trúc ZIP Office, giới hạn phiên chat trong RAM (256 phiên, TTL 3.600 giây) và các bài kiểm thử ngoại tuyến (27/11).
+- Chạy bộ kiểm thử 24 trường hợp đợt đầu (27–28/11); thấy TC04 (giải thích sơ đồ) và TC05 (trắc nghiệm) chưa đạt nên chỉnh prompt lần đầu (28/11) rồi thử lại.
 
 ## 3. Kết quả đạt được
 
-- Có bản mã frontend chỉnh sửa để đưa vào dự án và kiểm thử.
-- Hoàn thành bước tổng hợp thông tin kỹ thuật phục vụ xây dựng đề cương báo cáo.
+- Ứng dụng hỗ trợ 9 phần mở rộng tệp (TXT, DOCX, XLSX, PPTX, PDF, PNG, JPG, JPEG, WEBP) với giới hạn 10 MiB.
+- Đợt kiểm thử đầu đạt 22/24 trường hợp PASS; xác định rõ lỗi suy diễn ngoài hình ở TC04 và trộn cú pháp Java/C++ ở TC05.
 
 ## 4. Khó khăn và hạn chế
 
-Cần kiểm thử đầu cuối chức năng tải tệp Office và đồng bộ hướng dẫn phiên bản Python 3.14; chưa xác nhận triển khai bản sửa.
+Chỉnh prompt văn bản tự do lần đầu vẫn chưa sửa dứt điểm TC04 và TC05; ô chat thử trên iPhone bị lệch bố cục khi mở bàn phím ảo.
 
 ## 5. Kế hoạch tiếp theo
 
-- Kiểm thử tải tệp Office và các chế độ học tập trên phiên bản mới.
-- Thu thập ảnh, ghi kết quả thật và hoàn thiện đề cương báo cáo.
+- Đổi cách xử lý ảnh sơ đồ sang đầu ra JSON có cấu trúc và thêm ràng buộc ngôn ngữ cho câu trắc nghiệm.
+- Chỉnh giao diện bàn phím ảo iOS rồi chạy kiểm thử lại.

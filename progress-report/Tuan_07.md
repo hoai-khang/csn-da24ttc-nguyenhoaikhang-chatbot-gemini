@@ -1,6 +1,6 @@
 # BÁO CÁO TIẾN ĐỘ ĐỒ ÁN – TUẦN 07
 
-**Chủ đề:** Kế hoạch hoàn thiện frontend và tích hợp API  
+**Chủ đề:** Hoàn thiện giao diện và thử kết nối backend cục bộ  
 **Thời gian:** 09/11 – 15/11/2026  
 **Sinh viên:** Nguyễn Hoài Khang  
 **MSSV:** 110124088  
@@ -12,22 +12,23 @@
 ## 1. Mục tiêu trong tuần
 
 - Hoàn thiện giao diện chatbot bằng HTML, CSS, JavaScript.
-- Kết nối giao diện với backend FastAPI.
+- Thử kết nối giao diện với backend FastAPI ở máy cục bộ.
 
-## 2. Công việc dự kiến
+## 2. Nội dung công việc
 
-- Trọng tâm dự kiến: phát triển giao diện web và kết nối backend.
-- Các hạng mục cần triển khai gồm xử lý sự kiện gửi tin nhắn, lựa chọn chế độ học tập, nhận streaming và quản lý phiên.
+- Tiếp tục chỉnh sửa bố cục khung trò chuyện, nút chọn bốn chế độ học tập và ô đính kèm tệp trên máy cá nhân.
+- Viết phần JavaScript gửi yêu cầu, nhận dữ liệu streaming từ backend và lưu mã phiên hội thoại.
 
-## 3. Trạng thái thực hiện
+## 3. Kết quả đạt được
 
-- Chưa xác nhận kết quả thực hiện trong tuần.
+- Giao diện chatbot và luồng gọi API backend cơ bản chạy thử được ở môi trường cục bộ.
+- Có nền tảng để tiếp tục bổ sung phần quản lý lịch sử và tối ưu hiển thị.
 
 ## 4. Khó khăn và hạn chế
 
-Chưa xác định mức độ hoàn thành các hạng mục dự kiến.
+Trong tuần chủ yếu chỉnh sửa và thử nghiệm trên máy cục bộ nên chưa đẩy commit mới lên GitHub; cần làm thêm phần đổi tên lịch sử và chỉnh giao diện điện thoại.
 
 ## 5. Kế hoạch tiếp theo
 
-- Tiếp tục tích hợp và kiểm tra giao diện.
-- Hoàn thiện lịch sử trò chuyện và chuẩn bị triển khai demo.
+- Tích hợp hoàn chỉnh frontend và backend, đẩy mã nguồn lên GitHub.
+- Bổ sung quản lý lịch sử trò chuyện và triển khai bản demo.

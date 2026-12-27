@@ -9,7 +9,6 @@ from openpyxl.worksheet.worksheet import Worksheet
 # Dùng dict thay vì if/elif dài dòng — thêm loại file mới chỉ cần thêm 1 dòng
 
 
-#Hàm trích text từ bảng trong file docx, trả về danh sách các dòng chủ yếu cho các bài nghiên cứu
 def extract_text_from_table(table) -> list[str]:
     """Trích text từ một bảng, trả về danh sách các dòng."""
     lines = []
@@ -51,11 +50,6 @@ def extract_text_from_docx(file_bytes: bytes) -> str:
     return "\n".join(lines)
     
 
-"""
-Trước khi sữa bất kì thứ gì của hàm này
-Đạo hữu hãy nương tay, với logic chính chỉ để trích text từ file xlsx
-Nếu nó chạy rồi thì đừng sữa tránh gây hoạ
-"""
 def _cell_to_text(cell_value) -> str:
     """Chuyển giá trị ô thành chuỗi, ô rỗng -> chuỗi rỗng."""
     if cell_value is None:

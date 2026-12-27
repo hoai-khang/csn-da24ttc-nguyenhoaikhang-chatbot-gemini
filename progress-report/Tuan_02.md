@@ -16,7 +16,7 @@
 
 ## 2. Nội dung công việc
 
-- Tài liệu kỹ thuật ngày 08/10 mô tả kiến trúc backend phân lớp, các chế độ hỏi đáp, tóm tắt, giải thích và trắc nghiệm.
+- Ghi chú tài liệu kỹ thuật ngày 08/10 về kiến trúc backend phân lớp, các chế độ hỏi đáp, tóm tắt, giải thích và trắc nghiệm.
 - Tổng hợp thiết kế quản lý phiên hội thoại, xử lý TXT/DOCX/XLSX/PPTX và chuyển PDF/ảnh đến Gemini Files API.
 - Tìm hiểu cách sử dụng Swagger UI để kiểm tra API theo phiên bản được mô tả trong tài liệu.
 
@@ -27,9 +27,9 @@
 
 ## 4. Khó khăn và hạn chế
 
-API được mô tả ở thời điểm này chưa hỗ trợ streaming; mức độ hoàn thành mã nguồn trong tuần chưa được xác nhận.
+Phiên bản thiết kế ban đầu chưa hỗ trợ streaming nên cần tìm hiểu thêm cách trả phản hồi từng phần.
 
 ## 5. Kế hoạch tiếp theo
 
 - Nghiên cứu cơ chế phản hồi theo luồng.
-- Đối chiếu hợp đồng API và yêu cầu quản lý phiên.
+- Đối chiếu cấu trúc dữ liệu trao đổi API và yêu cầu quản lý phiên.
